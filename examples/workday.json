@@ -1,0 +1,28 @@
+{
+  "intake": {
+    "batch": "地方史志-冬刊-01",
+    "text": "ABC",
+    "participants": ["周岚", "陈禾"]
+  },
+  "original_selection": [0, 2],
+  "edits": [
+    {"operation": "move", "start": 0, "end": 1, "target": 2},
+    {"operation": "copy", "start": 2, "end": 3, "target": 0}
+  ],
+  "proof_expected": {
+    "text": "ABCA",
+    "annotations": [
+      {"ranges": [[1, 2], [3, 4]], "status": "完整"},
+      {"ranges": [[1, 2], [3, 4]], "status": "完整"}
+    ]
+  },
+  "correction": {
+    "reason": "移除签样末尾重复的一字",
+    "edit": {"operation": "delete", "start": 3, "end": 4},
+    "selection_on_old_proof": [1, 4],
+    "proof_expected": {
+      "text": "ABC",
+      "annotations": [{"ranges": [[1, 3]], "status": "部分已删"}]
+    }
+  }
+}
