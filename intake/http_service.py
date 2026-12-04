@@ -14,6 +14,7 @@ from correction.history import REPLACEMENTS_SCHEMA, read_replacement
 from correction.outcomes import record_signed_correction
 from correction.reproof import open_reproof
 from correction.requests import ERRATUM_REQUESTS_SCHEMA, get_round_request
+from correction.sample_groups import SAMPLE_GROUPS_SCHEMA
 from editing.commands import EditRequest, submit_edit
 from editing.lineage import LINEAGE_SCHEMA
 from editing.readback import read_current_revision, read_revision
@@ -35,6 +36,7 @@ _SCHEMAS = (
     EDITIONS_SCHEMA, IMPORTS_SCHEMA, REVISIONS_SCHEMA, LINEAGE_SCHEMA,
     ROUNDS_SCHEMA, PARTICIPANTS_SCHEMA, ANNOTATIONS_SCHEMA, DECISIONS_SCHEMA,
     PROOFS_SCHEMA, HANDOVER_SCHEMA, ERRATUM_REQUESTS_SCHEMA, REPLACEMENTS_SCHEMA,
+    SAMPLE_GROUPS_SCHEMA,
 )
 _MAX_REQUEST_BYTES = 2 * 1024 * 1024
 
@@ -222,6 +224,12 @@ class LibraryRequestHandler(BaseHTTPRequestHandler):
             raise ServiceError('invalid_json', 'Send a JSON object')
         return payload
 
+    def _invoke(self, method: str, action, *args) -> tuple[int, dict]:
+        data = self._read_object() if method == 'POST' else {}
+        with closing(open_database(self.server.database_path)) as database:
+            with transaction(database, write=method == 'POST'):
+                return action(database, data, *args)
+
     def _dispatch(self, method: str) -> tuple[int, dict]:
         try:
             path = urlsplit(self.path).path
@@ -232,11 +240,7 @@ class LibraryRequestHandler(BaseHTTPRequestHandler):
             if verb != method or match is None:
                 continue
             ids = tuple(require_id(int(value), 'path ID') for value in match.groups())
-            write = method == 'POST'
-            data = self._read_object() if write else {}
-            with closing(open_database(self.server.database_path)) as database:
-                with transaction(database, write=write):
-                    return action(database, data, *ids)
+            return self._invoke(method, action, *ids)
         raise ServiceError('route_not_found', 'Unknown HTTP endpoint', 404)
 
     def _handle(self, method: str) -> None:
